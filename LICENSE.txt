@@ -1,0 +1,15 @@
+SAFI ACADEMY — PROPRIETARY EDUCATIONAL USE TERMS v1.0 (8 December 2026)
+Copyright © 2026 Mousa Safi. All rights reserved in original protectable materials, to the extent owned or controlled by Mousa Safi.
+
+Permission is limited to using an authorized, unmodified copy for learning and conducting authorized training. Providing an APK to a learner grants use, not ownership, editing, publishing or sublicensing rights. Modification, derivative reproduction of protected expression, extraction for redistribution, removal of attribution, commercial exploitation, and publication of modified builds require prior written permission from Mousa Safi, except where applicable law or a third-party licence permits otherwise. Uploading proprietary source, original scenarios, original media or substantial original content to ChatGPT, Claude or other AI services to reproduce or train on this product requires that permission. No AI-training or model-development licence is granted.
+
+Original source and release management are reserved to Mousa Safi and persons he expressly authorizes. Students have no administrative or publishing rights. Lawful use of medical facts, general ideas, independent implementations, mandatory legal exceptions and separately licensed third-party works is not restricted by a claim of exclusive ownership here.
+
+Official JTS, CoTCCC, C-TECC and other clinical references, third-party media, open-source software and their trademarks remain subject to their respective owners' rights and licences. No ownership of official guidelines, medical facts or third-party components is claimed. Preserve all applicable third-party notices. These terms do not certify ownership, registration, accreditation, patentability or enforceability in every jurisdiction.
+
+Technical limitations: offline APK assets can be extracted or altered by a determined recipient. Signing identifies the update key; it does not prevent separately signed copies. Notices and local acknowledgement are not DRM, verified identity or proof of legal consent. Copyright does not monopolize general ideas or prevent independently developed applications.
+
+حقوق الاستخدام — العربية
+حقوق النشر © 2026 موسى صافي. جميع الحقوق محفوظة في المواد الأصلية القابلة للحماية التي يملكها أو يتحكم بحقوقها موسى صافي.
+يسمح باستخدام النسخة المصرح بها دون تعديل للتعلم والتدريب المصرح به. لا يمنح استلام التطبيق ملكية أو صلاحية تعديل أو إصدار أو ترخيص للغير. يلزم إذن كتابي مسبق من موسى صافي لتعديل العمل الأصلي أو إعادة إنتاج تعبيره المحمي أو استخراج محتواه لإعادة التوزيع أو إزالة نسبته أو استغلاله تجاريًا، مع مراعاة القانون والتراخيص الخارجية. يشمل ذلك رفع الشيفرة أو السيناريوهات أو الوسائط أو أجزاء جوهرية أصلية إلى ChatGPT أو Claude أو غيرهما لإعادة إنتاج المنتج أو تدريب النماذج عليه. لا يمنح ترخيص لتدريب الذكاء الاصطناعي.
+تبقى إدارة المصدر والإصدارات لموسى صافي ومن يفوضه صراحة. المراجع الرسمية والحقائق الطبية والمكونات الخارجية والعلامات الخاصة بالغير ليست ملكية حصرية لموسى صافي. لا تدعي هذه الشروط احتكار الفكرة العامة أو منع التطوير المستقل أو الاستثناءات القانونية. لا يمثل هذا الإشعار شهادة تسجيل قانوني أو ضمانًا لمنع النسخ تقنيًا.
