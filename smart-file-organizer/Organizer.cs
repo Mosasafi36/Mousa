@@ -59,6 +59,7 @@ namespace SafiOrganizer {
             for(;d!=null;d=d.Parent) if(d.Exists && (d.Attributes&FileAttributes.ReparsePoint)!=0) throw new IOException("Reparse-point path not allowed");
             return full;
         }
+        public static void VerifiedMove(string source,string target,string hash){if(File.Exists(target)||Directory.Exists(target))throw new IOException("Destination occupied");if(Hash(source)!=hash)throw new IOException("Source hash changed");File.Move(source,target);if(!File.Exists(target)||File.Exists(source))throw new IOException("Move not confirmed");}
         public static string UniqueLocal(string folder,string name) {
             string stem=Path.GetFileNameWithoutExtension(name),ext=Path.GetExtension(name);
             for(int i=0;i<10000;i++) {
@@ -131,7 +132,7 @@ namespace SafiOrganizer {
         void Begin(){busy=true;stop=false;errors=0;progress.Style=ProgressBarStyle.Marquee;RefreshButtons();}
         void End(){busy=false;progress.Style=ProgressBarStyle.Blocks;RefreshButtons();}
         void Tick(string s){status.Text=s;Application.DoEvents();}
-        void SelectPC(){try{using(var d=new FolderBrowserDialog{Description=T("Choose local personal folder","اختر مجلد ملفاتك المحلي"),ShowNewFolderButton=false})if(d.ShowDialog()==DialogResult.OK){root=Rules.LocalDir(d.SelectedPath);deviceRoot=null;portable=false;Reset(root);}}catch(Exception ex){Msg(ex.Message);}}
+        void SelectPC(){try{using(var d=new FolderBrowserDialog{Description=T("Choose local personal folder","اختر مجلد ملفاتك المحلي"),ShowNewFolderButton=false})if(d.ShowDialog()==DialogResult.OK){string selected=Rules.LocalDir(d.SelectedPath);if(selected.TrimEnd('\\')==Path.GetPathRoot(selected).TrimEnd('\\')||Rules.Skip(new DirectoryInfo(selected).Name))throw new IOException(T("Select a personal folder, not a system folder or drive root.","اختر مجلداً شخصياً وليس مجلد نظام أو جذر قرص."));root=selected;deviceRoot=null;portable=false;Reset(root);}}catch(Exception ex){Msg(ex.Message);}}
         void SelectPhone(){try{
             if(shell==null)shell=Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"));
             dynamic computer=shell.NameSpace(17);
@@ -160,8 +161,14 @@ namespace SafiOrganizer {
         }catch(Exception ex){Msg(T("Unlock phone, enable USB File transfer, and retry. ","افتح قفل الهاتف واختر نقل الملفات USB ثم أعد المحاولة. ")+ex.Message);}}
         void Reset(string name){completed.Clear();plans.Clear();grid.Rows.Clear(); source.Text=name;status.Text="";RefreshButtons();}
         void Scan(){Begin();try{plans.Clear();grid.Rows.Clear();if(portable)ScanDevice(deviceRoot,"",0);else ScanPC(root,"",0);
-            var sameSize=new HashSet<Plan>(plans.GroupBy(p=>p.Size).Where(g=>g.Count()>1).SelectMany(g=>g));
-            foreach(var p in plans){p.Target=Rules.Target(p);string note=p.Size>=100L*1024*1024?T("Large file","ملف كبير"):"";if(sameSize.Contains(p))note+=(note.Length>0?" · ":"")+T("Same-size candidate","حجم مطابق (احتمال تكرار)");grid.Rows.Add(true,p.Relative,p.Category,(p.Size/1048576.0).ToString("N1"),p.Target,note);}
+            var sameSize=new HashSet<Plan>(plans.GroupBy(p=>p.Size).Where(g=>g.Count()>1).SelectMany(g=>g));var confirmed=new HashSet<Plan>();
+            if(!portable&&!stop)foreach(var group in plans.GroupBy(p=>p.Size).Where(g=>g.Count()>1)){
+                var hashes=new Dictionary<string,List<Plan>>();
+                foreach(var p in group){if(stop)break;try{Tick(T("Checking same-size files: ","فحص الملفات المتشابهة: ")+p.Name);string h=Rules.Hash(p.LocalPath);if(!hashes.ContainsKey(h))hashes[h]=new List<Plan>();hashes[h].Add(p);}catch{errors++;}}
+                foreach(var duplicates in hashes.Values.Where(g=>g.Count>1))foreach(var p in duplicates)confirmed.Add(p);
+                if(stop)break;
+            }
+            foreach(var p in plans){p.Target=Rules.Target(p);string note=p.Size>=100L*1024*1024?T("Large file","ملف كبير"):"";if(confirmed.Contains(p))note+=(note.Length>0?" · ":"")+T("SHA256 match","تطابق SHA256");else if(sameSize.Contains(p))note+=(note.Length>0?" · ":"")+T("Same-size candidate","حجم مطابق (احتمال تكرار)");int row=grid.Rows.Add(true,p.Relative,p.Category,Math.Round(p.Size/1048576.0,2),p.Target,note);grid.Rows[row].Tag=p;}
             status.Text=plans.Count+" "+T("files found; skipped/error: ","ملف؛ متجاوز/خطأ: ")+errors;
         }catch(Exception ex){Msg(ex.Message);}finally{End();}}
         void ScanPC(string dir,string rel,int depth){
@@ -216,12 +223,13 @@ namespace SafiOrganizer {
                 string[] files=Directory.GetFiles(folder);if(files.Length!=1)continue;
                 try{using(var fs=File.Open(files[0],FileMode.Open,FileAccess.Read,FileShare.None)){if(fs.Length!=p.Size){stable=0;continue;}}
                     if(files[0]==prior)stable++;else{prior=files[0];stable=0;}
-                    if(stable>=3){Rules.Hash(files[0]);return files[0];}
+                    if(stable>=3){string hash=Rules.Hash(files[0]);File.WriteAllText(folder+".sha256",hash+"  "+Path.GetFileName(files[0]));return files[0];}
                 }catch(IOException){stable=0;}
             }throw new IOException("Backup not verified. Original not moved.");
         }
+        DataGridViewRow RowFor(Plan p){return grid.Rows.Cast<DataGridViewRow>().First(r=>Object.ReferenceEquals(r.Tag,p));}
         void Execute(){
-            grid.EndEdit();var chosen=plans.Where((p,i)=>Convert.ToBoolean(grid.Rows[i].Cells[0].Value)).ToList();
+            grid.EndEdit();var chosen=grid.Rows.Cast<DataGridViewRow>().Where(r=>Convert.ToBoolean(r.Cells[0].Value)&&!r.Cells[0].ReadOnly).Select(r=>(Plan)r.Tag).ToList();
             if(chosen.Count==0)return;
             if(MessageBox.Show(this,T("Move selected files into Safi_Organized? Phone files are backed up to this PC before each move. Android/system folders are excluded. Do not disconnect USB.","نقل الملفات المحددة إلى Safi_Organized؟ تحفظ نسخة على الكمبيوتر قبل كل نقل من الهاتف. لا تشمل العملية مجلدات النظام. لا تفصل USB."),Text,MessageBoxButtons.YesNo,MessageBoxIcon.Warning)!=DialogResult.Yes)return;
             Begin();session=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6);int done=0;
@@ -247,10 +255,10 @@ namespace SafiOrganizer {
                         string dst=Path.Combine(root,p.Target);string folder=Rules.LocalDir(Path.GetDirectoryName(dst));Directory.CreateDirectory(folder);dst=Rules.UniqueLocal(folder,p.Name);
                         p.Target=dst;
                         p.Backup=Rules.Hash(p.LocalPath);Journal("INTENT",p,p.LocalPath,dst);
-                        File.Move(p.LocalPath,dst);
+                        Rules.VerifiedMove(p.LocalPath,dst,p.Backup);
                     }
-                    completed.Add(p);Journal("DONE",p,p.Portable?p.Relative:p.LocalPath,p.Target);grid.Rows[plans.IndexOf(p)].Cells["note"].Value=T("Moved","تم النقل");grid.Rows[plans.IndexOf(p)].Cells[0].Value=false;grid.Rows[plans.IndexOf(p)].Cells[0].ReadOnly=true;done++;
-                }catch(Exception ex){errors++;grid.Rows[plans.IndexOf(p)].Cells["note"].Value=ex.Message;Journal("ERROR",p,p.Portable?p.Relative:p.LocalPath,p.Target);stop=true;Msg(ex.Message);}
+                    completed.Add(p);Journal("DONE",p,p.Portable?p.Relative:p.LocalPath,p.Target);RowFor(p).Cells["note"].Value=T("Moved","تم النقل");RowFor(p).Cells[0].Value=false;RowFor(p).Cells[0].ReadOnly=true;done++;
+                }catch(Exception ex){errors++;RowFor(p).Cells["note"].Value=ex.Message;try{Journal("ERROR",p,p.Portable?p.Relative:p.LocalPath,p.Target);}catch{}stop=true;Msg(ex.Message);}
             }}finally{status.Text=done+" "+T("moved; errors: ","تم النقل؛ أخطاء: ")+errors;End();}
         }
         void Undo(){
@@ -265,7 +273,7 @@ namespace SafiOrganizer {
                     if(!ok)throw new IOException("Undo not confirmed; backup retained");
                 }else{
                     if(File.Exists(p.LocalPath)||!File.Exists(p.Target)||Rules.Hash(p.Target)!=p.Backup)throw new IOException("File changed or original name occupied");
-                    Rules.LocalDir(Path.GetDirectoryName(p.LocalPath));Directory.CreateDirectory(Path.GetDirectoryName(p.LocalPath));File.Move(p.Target,p.LocalPath);
+                    Rules.LocalDir(Path.GetDirectoryName(p.LocalPath));Directory.CreateDirectory(Path.GetDirectoryName(p.LocalPath));Rules.VerifiedMove(p.Target,p.LocalPath,p.Backup);
                 }
                 Journal("UNDO",p,p.Target,p.Portable?p.Relative:p.LocalPath);completed.RemoveAt(i);count++;
             }catch(Exception ex){Msg(ex.Message);break;}}
@@ -283,11 +291,13 @@ namespace SafiOrganizer {
                         if(!Rules.Target(p).EndsWith("Photos\\2026-12\\صورة.jpg"))return 2;
                         string a=Path.Combine(root,"a.txt");File.WriteAllText(a,"test");string hash=Rules.Hash(a);
                         string b=Rules.UniqueLocal(root,"a.txt");if(a==b)return 3;
-                        File.Move(a,b);if(File.Exists(a)||Rules.Hash(b)!=hash)return 4;
-                        File.Move(b,a);if(Rules.Hash(a)!=hash)return 5;
+                        Rules.VerifiedMove(a,b,hash);if(File.Exists(a)||Rules.Hash(b)!=hash)return 4;
+                        Rules.VerifiedMove(b,a,hash);if(Rules.Hash(a)!=hash)return 5;
                         try{Rules.SafeName("..");return 6;}catch(IOException){}
+                        File.WriteAllText(b,"do not overwrite");try{Rules.VerifiedMove(a,b,hash);return 7;}catch(IOException){}if(File.ReadAllText(b)!="do not overwrite"||Rules.Hash(a)!=hash)return 8;
                     }finally{Directory.Delete(root,true);}
-                    File.WriteAllText(args[1],"PASS: classification, exclusions, path generation, collisions, hash/move/restore, invalid name");
+                    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);using(var form=new OrganizerForm()){form.CreateControl();if(form.Controls.Count!=1)return 9;}
+                    File.WriteAllText(args[1],"PASS: classification, exclusions, path generation, collisions, verified move/restore, no overwrite, invalid name, UI constructor");
                     return 0;
                 }catch(Exception ex){File.WriteAllText(args[1],ex.ToString());return 99;}
             }
