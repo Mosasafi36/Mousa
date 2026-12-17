@@ -1,0 +1,36 @@
+name: Build and validate Smart File Organizer
+on:
+  push:
+    branches: [smart-file-organizer-v1]
+permissions:
+  contents: read
+jobs:
+  windows-build:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+    - uses: actions/checkout@v4
+    - name: Compile Windows EXE
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force output | Out-Null
+        $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+        & $csc /nologo /target:winexe /platform:anycpu /optimize+ /out:output\Mousa_Safi_Smart_File_Organizer.exe /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll smart-file-organizer\Organizer.cs
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - name: Run self tests and verify executable
+      shell: pwsh
+      run: |
+        $exe=(Resolve-Path output\Mousa_Safi_Smart_File_Organizer.exe).Path
+        $result=(Join-Path (Get-Location) 'output\Self-test.txt')
+        $p=Start-Process -FilePath $exe -ArgumentList @('--self-test', "`"$result`"") -PassThru -Wait
+        if ($p.ExitCode -ne 0) { throw "Test exit code $($p.ExitCode)" }
+        Get-Content $result
+        if (!(Get-Content $result -Raw).StartsWith('PASS:')) { throw 'Test did not pass' }
+        Get-FileHash -Algorithm SHA256 $exe | Format-List | Out-File output\SHA256.txt
+        Copy-Item smart-file-organizer\README.md output\README.md
+    - uses: actions/upload-artifact@v4
+      with:
+        name: Mousa-Safi-Smart-File-Organizer-Windows
+        path: output/
+        if-no-files-found: error
+        retention-days: 30
