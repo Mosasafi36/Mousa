@@ -36,8 +36,10 @@ jobs:
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
           BT="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p src/com/mousasafi/ecglab res/values classes dex
+          mkdir -p res/drawable
+          base64 -d android/ecg/branding/logo.png.b64 > res/drawable/safi_logo.png
           cat > AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mousasafi.ecglab.preview3" android:versionCode="3" android:versionName="0.3-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/><uses-permission android:name="android.permission.INTERNET"/><application android:label="Safi ECG Lab Preview" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false" android:allowBackup="false"><activity android:name="com.mousasafi.ecglab.MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mousasafi.ecglab.preview4" android:versionCode="4" android:versionName="0.4-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/><uses-permission android:name="android.permission.INTERNET"/><application android:label="Safi ECG Lab 0.4" android:icon="@drawable/safi_logo" android:roundIcon="@drawable/safi_logo" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false" android:allowBackup="false"><activity android:name="com.mousasafi.ecglab.MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
           XML
           cp android/ecg/MainActivity.java src/com/mousasafi/ecglab/MainActivity.java
           "$BT/aapt" package -f -M AndroidManifest.xml -S res -A android/ecg/assets -I "$ANDROID_HOME/platforms/android-35/android.jar" -F unsigned.apk
@@ -46,12 +48,12 @@ jobs:
           (cd dex && zip -u ../unsigned.apk classes.dex)
           "$BT/zipalign" -f 4 unsigned.apk aligned.apk
           keytool -genkeypair -keystore preview.jks -storepass android -keypass android -alias preview -dname "CN=Mousa Safi Preview" -keyalg RSA -validity 30
-          "$BT/apksigner" sign --ks preview.jks --ks-pass pass:android --out Safi-ECG-Lab-0.3-preview.apk aligned.apk
-          "$BT/apksigner" verify --verbose Safi-ECG-Lab-0.3-preview.apk
+          "$BT/apksigner" sign --ks preview.jks --ks-pass pass:android --out Safi-ECG-Lab-0.4-preview.apk aligned.apk
+          "$BT/apksigner" verify --verbose Safi-ECG-Lab-0.4-preview.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Safi-ECG-Lab-Android-Preview
-          path: Safi-ECG-Lab-0.3-preview.apk
+          path: Safi-ECG-Lab-0.4-preview.apk
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
