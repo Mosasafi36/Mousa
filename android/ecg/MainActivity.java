@@ -9,8 +9,9 @@ public class MainActivity extends Activity {
       public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(HOME.equals(u.toString()))return false;if("https".equals(u.getScheme()))try{startActivity(new Intent(Intent.ACTION_VIEW,u));}catch(Exception e){Toast.makeText(MainActivity.this,"Browser unavailable",Toast.LENGTH_SHORT).show();}return true;}
     });
     web.setWebChromeClient(new WebChromeClient(){public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> cb,FileChooserParams p){if(!HOME.equals(view.getUrl()))return false;if(chooser!=null)chooser.onReceiveValue(null);chooser=cb;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");i.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/jpeg","image/png","image/webp"});i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);try{startActivityForResult(i,41);}catch(Exception e){chooser.onReceiveValue(null);chooser=null;}return true;}});
-    web.loadUrl(HOME);
+    web.addJavascriptInterface(new PrintBridge(),"SafiPrint");web.loadUrl(HOME);
   }
+  class PrintBridge { @JavascriptInterface public void print(){runOnUiThread(()->{PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("Safi ECG Review",web.createPrintDocumentAdapter("Safi ECG Review"),new PrintAttributes.Builder().build());});}}
   protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==41&&chooser!=null){Uri u=(result==RESULT_OK&&data!=null)?data.getData():null;chooser.onReceiveValue(u==null?null:new Uri[]{u});chooser=null;}}
   public void onBackPressed(){web.evaluateJavascript("go('home')",null);}
   protected void onDestroy(){if(chooser!=null)chooser.onReceiveValue(null);web.destroy();super.onDestroy();}
