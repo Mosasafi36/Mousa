@@ -1,7 +1,7 @@
 name: Build Safi ECG Android Preview
 on:
   push:
-    paths: ['.github/workflows/ecg-apk.yml']
+    paths: ['.github/workflows/ecg-apk.yml', 'android/ecg/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,17 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test offline learning interface
+        run: |
+          npm install --no-save playwright@1.58.2
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8765 --directory android/ecg/assets &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID"' EXIT
+          node android/ecg/test.cjs
       - name: Build educational preview
         shell: bash
         run: |
@@ -26,44 +37,25 @@ jobs:
           BT="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p src/com/mousasafi/ecglab res/values classes dex
           cat > AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mousasafi.ecglab.preview2" android:versionCode="2" android:versionName="0.2-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/><uses-permission android:name="android.permission.INTERNET"/><application android:label="Safi ECG Lab Preview" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false" android:allowBackup="false"><activity android:name="com.mousasafi.ecglab.MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.mousasafi.ecglab.preview3" android:versionCode="3" android:versionName="0.3-preview"><uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/><uses-permission android:name="android.permission.INTERNET"/><application android:label="Safi ECG Lab Preview" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false" android:allowBackup="false"><activity android:name="com.mousasafi.ecglab.MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
           XML
-          cat > src/com/mousasafi/ecglab/MainActivity.java <<'JAVA'
-          package com.mousasafi.ecglab;
-          import android.app.*;import android.os.*;import android.content.*;import android.net.*;import android.webkit.*;import android.widget.*;import android.print.*;
-          public class MainActivity extends Activity{
-            WebView web; boolean english=true;
-            public void onCreate(Bundle b){super.onCreate(b);LinearLayout root=new LinearLayout(this);root.setOrientation(1);
-              root.setPadding(0,48,0,24);LinearLayout bar=new LinearLayout(this);
-              Button lang=new Button(this);lang.setText("English / العربية");bar.addView(lang);
-              Button home=new Button(this);home.setText("ECG");bar.addView(home);
-              Button aha=new Button(this);aha.setText("AHA");bar.addView(aha);
-              Button print=new Button(this);print.setText("Print");bar.addView(print);root.addView(bar);
-              web=new WebView(this);root.addView(web,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);
-              web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);
-              web.setWebViewClient(new WebViewClient(){public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){String h=r.getUrl().getHost();if("safi-ecg-training-lab.formalbasket64.chatgpt.site".equals(h))return false;startActivity(new Intent(Intent.ACTION_VIEW,r.getUrl()));return true;}});
-              home.setOnClickListener(v->web.loadUrl("https://safi-ecg-training-lab.formalbasket64.chatgpt.site"));
-              aha.setOnClickListener(v->hub());lang.setOnClickListener(v->{english=!english;hub();});
-              print.setOnClickListener(v->{PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);pm.print("Safi ECG Teaching",web.createPrintDocumentAdapter("Safi ECG Teaching"),new PrintAttributes.Builder().build());});
-              hub();
-            }
-            void hub(){String title=english?"Safi ECG Lab — Android preview":"مختبر صافي — معاينة أندرويد";
-              String note=english?"Educational use. Not AHA certified. Photo AI is inactive. The linked ECG website has its own language controls; this switch translates this hub only.":"للتعليم. دون اعتماد AHA. تحليل الصور الآلي غير مفعّل. زر اللغة هنا يغيّر هذه الصفحة؛ للموقع المرتبط أدوات لغة مستقلة.";
-              web.loadDataWithBaseURL("https://safi.local/","<!doctype html><html lang='"+(english?"en":"ar")+"' dir='"+(english?"ltr":"rtl")+"'><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{font:18px system-ui;padding:20px;color:#123d48;background:linear-gradient(135deg,#eaf7f7,#fff)}h1{background:#063849;color:white;padding:24px;border-radius:18px}.path{border-left:6px solid #008b83;padding:16px;background:white;margin:20px 0;border-radius:14px}li{padding:12px;border-bottom:1px solid #d6e8ec}a{display:block;padding:18px;border:1px solid #ccc;margin:12px 0} @media print{button{display:none}}</style><h1>"+title+"</h1><svg viewBox='0 0 600 150' role='img' aria-label='Decorative ECG illustration' style='width:100%;background:#063849;border-radius:18px'><defs><pattern id='g' width='20' height='20' patternUnits='userSpaceOnUse'><path d='M20 0H0V20' fill='none' stroke='#197079' stroke-width='.6'/></pattern></defs><rect width='600' height='150' fill='url(#g)'/><path d='M10 85H65Q75 65 85 85H110L125 100L140 20L157 125L173 85H200Q225 48 250 85H290L310 100L325 20L342 125L358 85H390Q415 48 440 85H590' fill='none' stroke='#49e5c6' stroke-width='4'/></svg><p>"+(english?"Illustrative ECG artwork — not a patient recording":"رسم توضيحي لتخطيط القلب — ليس تسجيل مريض")+"</p><p>"+note+"</p><a href='https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/'>"+(english?"AHA official CPR &amp; ECC guidelines":"إرشادات الإنعاش الرسمية من AHA")+"</a><a href='https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/algorithms/'>"+(english?"Official BLS / ACLS / PALS algorithms":"الخوارزميات الرسمية: BLS / ACLS / PALS")+"</a><section><h2>"+(english?"Course preparation":"التحضير للدورات")+"</h2><p>"+(english?"Precourse self-assessment is not the final written course exam. ACLS and PALS require at least 70%; bring your report. Video prework depends on the course format specified by your instructor. Free official resources may require an AHA account.":"التقييم القبلي ليس الامتحان التحريري النهائي. المطلوب 70% على الأقل لـACLS وPALS مع إحضار التقرير. مواد الفيديو بحسب صيغة الدورة التي يحددها المدرب. المصادر مجانية وقد تتطلب حساب AHA.")+"</p><a href='https://shopcpr.heart.org/acls-precourse-self-assessment'>ACLS — "+(english?"Self-assessment only":"التقييم القبلي فقط")+"</a><a href='https://elearning.heart.org/courses/13'>ACLS — "+(english?"Find Self-Assessment and Video Prework in official catalogue":"التقييم والفيديو: اختر Self-Assessment and Video Prework من الكتالوج الرسمي")+"</a><a href='https://shopcpr.heart.org/pals-precourse-self-assessment'>PALS — "+(english?"Self-assessment only":"التقييم القبلي فقط")+"</a><a href='https://shopcpr.heart.org/pals-video-precourse-work'>PALS — "+(english?"Self-assessment and video prework":"التقييم القبلي والفيديو")+"</a><p>"+(english?"BLS and ASLS: follow your instructor's course-specific preparation; these ACLS/PALS links do not apply automatically.":"BLS وASLS: اتبع متطلبات مدربك؛ روابط ACLS/PALS لا تنطبق عليهما تلقائياً.")+"</p></section><section class='path'><h2>ACS · 2025</h2><ol><li>"+(english?"Suspected ACS: activate emergency assessment and monitor.":"اشتباه ACS: تفعيل التقييم الإسعافي والمراقبة.")+"</li><li>"+(english?"Obtain and interpret 12-lead ECG promptly; repeat when indicated.":"الحصول سريعاً على ECG من 12 اشتقاقاً وتفسيره وتكراره عند الحاجة.")+"</li><li>"+(english?"STEMI/occlusion suspicion: urgent reperfusion-system activation. No diagnostic ST elevation does not exclude ACS.":"اشتباه STEMI أو انسداد: تفعيل مسار إعادة التروية العاجل. غياب ارتفاع ST التشخيصي لا يستبعد ACS.")+"</li><li>"+(english?"NSTE-ACS: serial high-sensitivity troponin and clinical risk assessment; select invasive strategy with the treating team.":"NSTE-ACS: تروبونين عالي الحساسية متسلسل وتقييم الخطورة؛ اختيار استراتيجية التدخل مع الفريق المعالج.")+"</li></ol><a href='https://professional.heart.org/en/science-news/2025-guideline-for-the-management-of-patients-with'>ACS official guideline · 27 Feb 2025</a></section><section class='path'><h2>Stroke · 2026</h2><ol><li>"+(english?"Suspected stroke: activate stroke system; record last-known-well and check glucose.":"اشتباه سكتة: تفعيل فريق السكتة وتوثيق آخر وقت طبيعي وفحص السكر.")+"</li><li>"+(english?"Urgent brain imaging distinguishes haemorrhage from ischaemia; obtain vascular imaging when indicated.":"تصوير دماغ عاجل للتمييز بين النزف والإقفار وتصوير الأوعية عند الاستطباب.")+"</li><li>"+(english?"Haemorrhage: dedicated haemorrhagic-stroke pathway. Ischaemia: stroke team assesses IV thrombolysis and/or thrombectomy eligibility using timing, imaging and contraindications.":"النزف: مسار السكتة النزفية. الإقفار: تقييم أهلية التحليل الخثري و/أو استخراج الخثرة حسب الوقت والتصوير والموانع بواسطة فريق السكتة.")+"</li><li>"+(english?"Do not give thrombolysis or antithrombotics from a symptom-only or ECG-only decision.":"لا يُتخذ قرار التحليل الخثري أو مضادات التخثر/الصفيحات من الأعراض أو ECG وحده.")+"</li></ol><a href='https://professional.heart.org/en/science-news/2026-guideline-for-the-early-management-of-'>AIS official guideline · 26 Jan 2026</a></section><p>"+(english?"Original simplified teaching pathways, not complete bedside algorithms. Reviewed 18 Dec 2026. Follow official source and local protocol.":"مسارات تعليمية أصلية مختصرة، وليست خوارزميات سريرية كاملة. مراجعة 18 ديسمبر 2026. اتبع المصدر الرسمي والبروتوكول المحلي.")+"</p><p>Copyright © 2026 Mousa Safi. Original application materials: all rights reserved. Third-party guidelines retain their own rights.</p><p>Prepared by: Mousa Safi – Senior Medical Instructor</p></html>","text/html","UTF-8",null);
-            }
-            public void onBackPressed(){if(web.canGoBack())web.goBack();else hub();}
-          }
-          JAVA
-          "$BT/aapt" package -f -M AndroidManifest.xml -S res -I "$ANDROID_HOME/platforms/android-35/android.jar" -F unsigned.apk
+          cp android/ecg/MainActivity.java src/com/mousasafi/ecglab/MainActivity.java
+          "$BT/aapt" package -f -M AndroidManifest.xml -S res -A android/ecg/assets -I "$ANDROID_HOME/platforms/android-35/android.jar" -F unsigned.apk
           javac -source 8 -target 8 -classpath "$ANDROID_HOME/platforms/android-35/android.jar" -d classes src/com/mousasafi/ecglab/MainActivity.java
           "$BT/d8" --lib "$ANDROID_HOME/platforms/android-35/android.jar" --min-api 26 --output dex classes/com/mousasafi/ecglab/*.class
           (cd dex && zip -u ../unsigned.apk classes.dex)
           "$BT/zipalign" -f 4 unsigned.apk aligned.apk
           keytool -genkeypair -keystore preview.jks -storepass android -keypass android -alias preview -dname "CN=Mousa Safi Preview" -keyalg RSA -validity 30
-          "$BT/apksigner" sign --ks preview.jks --ks-pass pass:android --out Safi-ECG-Lab-0.2-preview.apk aligned.apk
-          "$BT/apksigner" verify --verbose Safi-ECG-Lab-0.2-preview.apk
+          "$BT/apksigner" sign --ks preview.jks --ks-pass pass:android --out Safi-ECG-Lab-0.3-preview.apk aligned.apk
+          "$BT/apksigner" verify --verbose Safi-ECG-Lab-0.3-preview.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Safi-ECG-Lab-Android-Preview
-          path: Safi-ECG-Lab-0.2-preview.apk
+          path: Safi-ECG-Lab-0.3-preview.apk
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Safi-ECG-interface-screenshots
+          path: android/ecg/*.png
           retention-days: 14
