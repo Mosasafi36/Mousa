@@ -20,16 +20,9 @@ def home():adb('shell','am','start','-W','-n',PKG+'/ae.alsafi.home.Home');time.s
 adb('install','-r','AlSafi-Smart-Launcher-0.9-preview.apk')
 for permission in ['android.permission.READ_MEDIA_IMAGES','android.permission.READ_MEDIA_VIDEO']:
  adb('shell','pm','grant',PKG,permission)
-for name in ['a','b']:
- out=adb('shell','content','insert','--uri','content://media/external_primary/images/media','--bind','_display_name:s:'+name+'.png','--bind','mime_type:s:image/png','--bind','relative_path:s:Pictures/AlSafiFixture','--bind','is_pending:i:1')
- match=re.search(r'content://[^\\s]+',out);assert match,out
- uri=match.group(0)
- with open('res/drawable/logo.png','rb') as f:
-  result=subprocess.run(['adb','shell','content','write','--uri',uri],input=f.read(),capture_output=True)
-  assert result.returncode==0,result.stderr
- adb('shell','content','update','--uri',uri,'--bind','is_pending:i:0')
+adb('install','-r','fixture.apk')
+adb('shell','am','start','-W','-n','ae.alsafi.fixture/ae.alsafi.fixture.Fixture')
 time.sleep(2)
-print(adb('shell','content','query','--uri','content://media/external/images/media','--projection','_id:_display_name:_size'))
 
 home();find('خطتي ومهامي');screenshot('launcher-home')
 tap('خطتي ومهامي');find('الخطة السنوية');screenshot('annual-plan')
