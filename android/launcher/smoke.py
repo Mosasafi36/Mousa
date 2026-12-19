@@ -42,7 +42,7 @@ assert any('احتفاظ إجباري بنسخة:' in n.attrib.get('text','') fo
 adb('shell','input','swipe','500','700','500','1800','300');time.sleep(.3)
 screenshot('duplicate-review');tap('تحديد النسخ الزائدة • الاحتفاظ بنسخة من كل مجموعة');tap('مراجعة المحدد ونقله إلى سلة الاستوديو');find('نقل 1 نسخة إلى السلة؟');screenshot('trash-app-confirmation');adb('shell','input','keyevent','4');time.sleep(.5)
 # Cancel before any system trash action: fixture files must remain intact.
-assert 'a.png' in adb('shell','content','query','--uri','content://media/external/images/media','--projection','_display_name') and 'b.png' in adb('shell','content','query','--uri','content://media/external/images/media','--projection','_display_name'),'cancel removed file'
+assert 'a.png' in adb('shell','ls','/sdcard/Pictures/AlSafiFixture') and 'b.png' in adb('shell','ls','/sdcard/Pictures/AlSafiFixture'),'cancel removed file'
 adb('install','-r','fixture.apk');home();tap('التطبيقات')
 edit=next(n for n in nodes() if n.attrib.get('class')=='android.widget.EditText')
 v=list(map(int,re.findall(r'\d+',edit.attrib['bounds'])));adb('shell','input','tap',str((v[0]+v[2])//2),str((v[1]+v[3])//2));adb('shell','input','text','AlSafiFixture');time.sleep(1)
