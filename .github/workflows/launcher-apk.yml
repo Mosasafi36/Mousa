@@ -1,0 +1,72 @@
+name: Build AlSafi Smart Launcher Review
+on:
+  push:
+    paths: ['android/launcher/**', '.github/workflows/launcher-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - name: Build and check local rules
+        working-directory: android/launcher
+        run: |
+          set -euo pipefail
+          mkdir -p unit classes dex assets res/drawable
+          javac -encoding UTF-8 -d unit Rules.java Check.java PlannerRules.java DuplicateEngine.java CompanionCheck.java
+          java -cp unit ae.alsafi.home.Check
+          java -cp unit ae.alsafi.home.CompanionCheck
+          base64 -d branding/logo.png.b64 > res/drawable/logo.png
+          cat branding/pulse.*.b64 | base64 -d > assets/pulse.webp
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          J="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$J" -d classes Home.java Rules.java Workspace.java StorageReview.java PlannerRules.java DuplicateEngine.java
+          "$BT/d8" --lib "$J" --min-api 29 --output dex classes/ae/alsafi/home/*.class
+          "$BT/aapt" package -f -M AndroidManifest.xml -S res -A assets -I "$J" -F base.apk
+          (cd dex && zip -u ../base.apk classes.dex)
+          "$BT/zipalign" -f 4 base.apk aligned.apk
+          keytool -genkeypair -keystore preview.jks -storepass android -keypass android -alias preview -dname 'CN=Mousa Safi Review' -keyalg RSA -validity 30
+          "$BT/apksigner" sign --ks preview.jks --ks-pass pass:android --out AlSafi-Smart-Launcher-0.9-preview.apk aligned.apk
+          "$BT/apksigner" verify --verbose AlSafi-Smart-Launcher-0.9-preview.apk
+          "$BT/aapt" dump badging AlSafi-Smart-Launcher-0.9-preview.apk | head -10
+          mkdir -p fixture-res
+          cat > fixture.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ae.alsafi.fixture" android:versionCode="1"><uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/><application android:hasCode="false" android:label="AlSafiFixture"><activity android:name="android.app.Activity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
+          XML
+          "$BT/aapt" package -f -M fixture.xml -S fixture-res -I "$J" -F fixture-unsigned.apk
+          "$BT/zipalign" -f 4 fixture-unsigned.apk fixture-aligned.apk
+          "$BT/apksigner" sign --ks preview.jks --ks-pass pass:android --out fixture.apk fixture-aligned.apk
+      - name: Enable KVM for device smoke test
+        run: |
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Verify on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: cd android/launcher && python3 smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AlSafi-Smart-Launcher-0.9-review
+          path: android/launcher/AlSafi-Smart-Launcher-0.9-preview.apk
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AlSafi-Smart-Launcher-Android-screenshots
+          path: android/launcher/screenshots/*.png
+          retention-days: 14
