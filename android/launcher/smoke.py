@@ -27,14 +27,14 @@ def screenshot(name):
  with open('screenshots/'+name+'.png','wb') as f:subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,check=True)
 def home():adb('shell','am','start','-W','-n',PKG+'/ae.alsafi.home.Home');time.sleep(1)
 adb('install','-r','AlSafi-Smart-Launcher-0.9-preview.apk')
-for permission in ['android.permission.READ_MEDIA_IMAGES','android.permission.READ_MEDIA_VIDEO']:
+for permission in ['android.permission.READ_MEDIA_IMAGES','android.permission.READ_MEDIA_VIDEO','android.permission.READ_CALENDAR']:
  adb('shell','pm','grant',PKG,permission)
 adb('install','-r','fixture.apk')
 adb('shell','am','start','-W','-n','ae.alsafi.fixture/ae.alsafi.fixture.Fixture')
 time.sleep(2)
 
 home();find('خطتي ومهامي');screenshot('launcher-home')
-tap('خطتي ومهامي');find('الخطة السنوية');screenshot('annual-plan')
+tap('خطتي ومهامي');find('الخطة السنوية');tap('عرض / تحديث مواعيد تقويم الهاتف');time.sleep(.5);screenshot('annual-plan')
 tap('الربط وAI');find('فتح ChatGPT');find('تعيين اختصار Muse أو تطبيق مهام آخر');screenshot('connections')
 home();adb('shell','am','start','-W','-a','android.intent.action.SEND','-t','text/plain','--es','android.intent.extra.TEXT','AlSafi-SHARE-FIXTURE','-n',PKG+'/ae.alsafi.home.Home');time.sleep(1)
 assert any(n.attrib.get('text')=='AlSafi-SHARE-FIXTURE' for n in nodes()),'share text not received'
