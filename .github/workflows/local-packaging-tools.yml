@@ -21,7 +21,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p local-tools/notices
-          cp -a "$JAVA_HOME" local-tools/jdk
+          cp -a "$(readlink -f "$JAVA_HOME")" local-tools/jdk
           curl -fsSL https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o local-tools/apktool.jar
           curl -fsSL https://raw.githubusercontent.com/iBotPeaches/Apktool/v3.0.3/LICENSE.md -o local-tools/notices/Apktool-LICENSE
           sdkmanager 'build-tools;35.0.0' >/dev/null
