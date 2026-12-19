@@ -14,7 +14,7 @@ def find(text):
  while time.monotonic()<deadline:
   last=nodes()
   for n in last:
-   if n.attrib.get('text')==text:return n
+   if n.attrib.get('text','').casefold()==text.casefold():return n
   time.sleep(.5)
  screenshot('failure-state')
  print('FAILURE UI:',[(n.attrib.get('class'),n.attrib.get('text')) for n in last if n.attrib.get('text')],flush=True)
@@ -49,8 +49,8 @@ for attempt in range(4):
 assert any('احتفاظ إجباري بنسخة:' in n.attrib.get('text','') for n in nodes()),'retained copy missing'
 # Move back to the selection controls above the retained-copy rows.
 adb('shell','input','swipe','500','700','500','1800','300');time.sleep(.3)
-screenshot('duplicate-review');tap('تحديد النسخ الزائدة • الاحتفاظ بنسخة من كل مجموعة');tap('مراجعة المحدد ونقله إلى سلة الاستوديو');find('نقل 1 نسخة إلى السلة؟');screenshot('trash-app-confirmation');adb('shell','input','keyevent','4');time.sleep(.5)
-# Cancel before any system trash action: fixture files must remain intact.
+screenshot('duplicate-review');tap('تحديد النسخ الزائدة • الاحتفاظ بنسخة من كل مجموعة');tap('مراجعة المحدد ونقله إلى سلة الاستوديو');find('نقل 1 نسخة إلى السلة؟');screenshot('trash-app-confirmation');tap('تحقق ثم راجع طلب Android');time.sleep(1)\nassert any('trash' in n.attrib.get('text','').lower() for n in nodes()),'Android system trash consent not shown'\nscreenshot('trash-system-consent');adb('shell','input','keyevent','4');time.sleep(.8)
+# Cancel Android's system request: both fixture files must remain intact.
 assert 'a.png' in adb('shell','ls','/sdcard/Pictures/AlSafiFixture') and 'b.png' in adb('shell','ls','/sdcard/Pictures/AlSafiFixture'),'cancel removed file'
 adb('install','-r','fixture.apk');home();tap('التطبيقات')
 edit=next(n for n in nodes() if n.attrib.get('class')=='android.widget.EditText')
@@ -60,4 +60,4 @@ adb('uninstall','ae.alsafi.fixture');time.sleep(1)
 assert not any(n.attrib.get('text')=='AlSafiFixture' and n.attrib.get('class')!='android.widget.EditText' for n in nodes()),'removed app still shown'
 assert adb('shell','pidof',PKG).strip(),'process missing'
 logs=adb('logcat','-d','-s','AndroidRuntime:E');assert ('Process: '+PKG) not in logs,logs
-print('PASS: Android emulator launch, branded home, annual plan, truthful connections, share preview, gallery exact-duplicate group, retained copy, cancellation preserves files, install/uninstall sync; no launcher runtime crash.')
+print('PASS: Android emulator launch, branded home, annual plan, truthful connections, share preview, gallery exact-duplicate group, retained copy, Android system trash consent cancellation preserves files, install/uninstall sync; no launcher runtime crash.')
