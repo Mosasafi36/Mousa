@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ae.alsafi.home.preview9" android:versionCode="9" android:versionName="0.9-preview">
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="com.android.alarm.permission.SET_ALARM"/>
+<uses-permission android:name="android.permission.SET_WALLPAPER"/>
+<uses-permission android:name="android.permission.READ_CALENDAR"/>
+<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+<uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+<uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+<uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
+<uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+<queries><package android:name="com.samsung.android.lool"/><intent><action android:name="android.provider.Telephony.SMS_DELIVER"/></intent><intent><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+<application android:allowBackup="false" android:label="AlSafi Smart Launcher 0.9" android:icon="@drawable/logo" android:theme="@android:style/Theme.Material.NoActionBar" android:supportsRtl="true">
+<activity android:name="ae.alsafi.home.Home" android:launchMode="singleTask" android:exported="true" android:windowSoftInputMode="adjustResize">
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+<intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+</activity><activity android:name="ae.alsafi.home.Workspace" android:exported="false"/><activity android:name="ae.alsafi.home.StorageReview" android:exported="false"/></application></manifest>
