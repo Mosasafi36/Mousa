@@ -3,6 +3,9 @@ on:
   push:
     paths: ['android/launcher/**', '.github/workflows/launcher-apk.yml']
   workflow_dispatch:
+concurrency:
+  group: alsafi-launcher-review
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
