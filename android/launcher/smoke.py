@@ -49,7 +49,9 @@ for attempt in range(4):
 assert any('احتفاظ إجباري بنسخة:' in n.attrib.get('text','') for n in nodes()),'retained copy missing'
 # Move back to the selection controls above the retained-copy rows.
 adb('shell','input','swipe','500','700','500','1800','300');time.sleep(.3)
-screenshot('duplicate-review');tap('تحديد النسخ الزائدة • الاحتفاظ بنسخة من كل مجموعة');tap('مراجعة المحدد ونقله إلى سلة الاستوديو');find('نقل 1 نسخة إلى السلة؟');screenshot('trash-app-confirmation');tap('تحقق ثم راجع طلب Android');time.sleep(1)\nassert any('trash' in n.attrib.get('text','').lower() for n in nodes()),'Android system trash consent not shown'\nscreenshot('trash-system-consent');adb('shell','input','keyevent','4');time.sleep(.8)
+screenshot('duplicate-review');tap('تحديد النسخ الزائدة • الاحتفاظ بنسخة من كل مجموعة');tap('مراجعة المحدد ونقله إلى سلة الاستوديو');find('نقل 1 نسخة إلى السلة؟');screenshot('trash-app-confirmation');tap('تحقق ثم راجع طلب Android');time.sleep(1)
+assert any('trash' in n.attrib.get('text','').lower() for n in nodes()),'Android system trash consent not shown'
+screenshot('trash-system-consent');adb('shell','input','keyevent','4');time.sleep(.8)
 # Cancel Android's system request: both fixture files must remain intact.
 assert 'a.png' in adb('shell','ls','/sdcard/Pictures/AlSafiFixture') and 'b.png' in adb('shell','ls','/sdcard/Pictures/AlSafiFixture'),'cancel removed file'
 adb('install','-r','fixture.apk');home();tap('التطبيقات')
