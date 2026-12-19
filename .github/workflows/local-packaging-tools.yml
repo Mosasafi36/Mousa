@@ -1,0 +1,35 @@
+name: Prepare open-source local packaging tools
+on:
+  push:
+    paths: ['.github/workflows/local-packaging-tools.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tools:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+      - name: Prepare local runtime and packaging tools
+        run: |
+          set -euo pipefail
+          mkdir -p local-tools/notices
+          cp -a "$JAVA_HOME" local-tools/jdk
+          curl -fsSL https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o local-tools/apktool.jar
+          curl -fsSL https://raw.githubusercontent.com/iBotPeaches/Apktool/v3.0.3/LICENSE -o local-tools/notices/Apktool-LICENSE
+          sdkmanager 'build-tools;35.0.0' >/dev/null
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" local-tools/apksigner.jar
+          cp "$ANDROID_HOME/build-tools/35.0.0/NOTICE.txt" local-tools/notices/Android-NOTICE.txt
+          tar -czf local-tools.tar.gz local-tools
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-packaging-tools
+          path: local-tools.tar.gz
+          retention-days: 1
