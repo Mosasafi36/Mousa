@@ -40,11 +40,15 @@ jobs:
           "$BT/apksigner" sign --ks preview.jks --ks-pass pass:android --out AlSafi-Smart-Launcher-0.9-preview.apk aligned.apk
           "$BT/apksigner" verify --verbose AlSafi-Smart-Launcher-0.9-preview.apk
           "$BT/aapt" dump badging AlSafi-Smart-Launcher-0.9-preview.apk | head -10
-          mkdir -p fixture-res fixture
+          mkdir -p fixture-res/drawable fixture fixture-classes fixture-dex
+          cp res/drawable/logo.png fixture-res/drawable/sample.png
           cat > fixture/AndroidManifest.xml <<'XML'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ae.alsafi.fixture" android:versionCode="1"><uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/><application android:hasCode="false" android:label="AlSafiFixture"><activity android:name="android.app.Activity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="ae.alsafi.fixture" android:versionCode="1"><uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/><application android:label="AlSafiFixture"><activity android:name="ae.alsafi.fixture.Fixture" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity></application></manifest>
           XML
           "$BT/aapt" package -f -M fixture/AndroidManifest.xml -S fixture-res -I "$J" -F fixture-unsigned.apk
+          javac -encoding UTF-8 -source 8 -target 8 -classpath "$J" -d fixture-classes Fixture.java
+          "$BT/d8" --lib "$J" --min-api 29 --output fixture-dex fixture-classes/ae/alsafi/fixture/*.class
+          (cd fixture-dex && zip -u ../fixture-unsigned.apk classes.dex)
           "$BT/zipalign" -f 4 fixture-unsigned.apk fixture-aligned.apk
           "$BT/apksigner" sign --ks preview.jks --ks-pass pass:android --out fixture.apk fixture-aligned.apk
       - name: Enable KVM for device smoke test
