@@ -9,9 +9,18 @@ def nodes():
  adb('shell','uiautomator','dump','/sdcard/alsafi-ui.xml')
  return list(ET.fromstring(adb('shell','cat','/sdcard/alsafi-ui.xml')).iter('node'))
 def find(text):
- for n in nodes():
-  if n.attrib.get('text')==text:return n
+ deadline=time.monotonic()+15
+ last=[]
+ while time.monotonic()<deadline:
+  last=nodes()
+  for n in last:
+   if n.attrib.get('text')==text:return n
+  time.sleep(.5)
+ screenshot('failure-state')
+ print('FAILURE UI:',[(n.attrib.get('class'),n.attrib.get('text')) for n in last if n.attrib.get('text')],flush=True)
+ print(adb('logcat','-d','-s','AndroidRuntime:E'),flush=True)
  raise AssertionError('Missing UI: '+text)
+
 def tap(text):
  n=find(text);v=list(map(int,re.findall(r'\d+',n.attrib['bounds'])));adb('shell','input','tap',str((v[0]+v[2])//2),str((v[1]+v[3])//2));time.sleep(.8)
 def screenshot(name):
